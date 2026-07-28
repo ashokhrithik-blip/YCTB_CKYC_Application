@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CKYC Bulk Upload Manager</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTMX CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <!-- Alpine.js CDN for interactive state -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        .htmx-indicator { display: none; }
+        .htmx-request .htmx-indicator { display: flex; }
+        .htmx-request.htmx-indicator { display: flex; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased">
+
+    <!-- Header Navigation -->
+    <nav class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 p-2 rounded-lg text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">CKYC Manager</h1>
+                    <span class="text-xs text-slate-400">Yemmiganur Cooperative Town Bank</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="text-sm font-medium text-blue-400 hover:text-blue-300 transition">Dashboard</a>
+                <a href="/batch-history/" class="text-sm font-medium text-slate-400 hover:text-slate-200 transition">Batch History</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+
+        <!-- System Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-6 flex items-center space-x-4">
+                <div class="p-4 bg-blue-500/10 text-blue-400 rounded-xl">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-400 font-medium">Total Batches Processed</p>
+                    <p class="text-3xl font-bold text-white mt-1">{{ total_batches }}</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-6 flex items-center space-x-4">
+                <div class="p-4 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-400 font-medium">Total Customers Registered</p>
+                    <p class="text-3xl font-bold text-white mt-1">{{ total_customers }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flash Success Notification -->
+        {% if message %}
+        <div class="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center justify-between text-emerald-300">
+            <div class="flex items-center space-x-3">
+                <svg class="w-5 h-5 flex-shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>{{ message }}</span>
+            </div>
+            {% if generated_file %}
+            <a href="/download-batch/{{ generated_file }}" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm rounded-lg transition inline-flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Download Batch ZIP</span>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Upload File Section (Drag and Drop) -->
+        <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-6" x-data="{ isDragging: false, fileName: '' }">
+            <h2 class="text-lg font-semibold text-white mb-2">Upload Master Customer Excel</h2>
+            <p class="text-sm text-slate-400 mb-6">Select or drop a <code>.xlsx</code> or <code>.xls</code> file to parse and generate CKYC batch export files.</p>
+
+            <form action="/upload-master/" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div 
+                    class="border-2 border-dashed rounded-xl p-8 text-center transition cursor-pointer relative"
+                    :class="isDragging ? 'border-blue-500 bg-blue-500/5' : 'border-slate-700 hover:border-slate-500 bg-slate-900/50'"
+                    @dragover.prevent="isDragging = true"
+                    @dragleave.prevent="isDragging = false"
+                    @drop.prevent="isDragging = false; $refs.fileInput.files = $event.dataTransfer.files; fileName = $refs.fileInput.files[0]?.name"
+                    @click="$refs.fileInput.click()"
+                >
+                    <input 
+                        type="file" 
+                        name="file" 
+                        x-ref="fileInput" 
+                        accept=".xlsx, .xls" 
+                        class="hidden" 
+                        required 
+                        @change="fileName = $refs.fileInput.files[0]?.name"
+                    >
+
+                    <div class="flex flex-col items-center justify-center space-y-3">
+                        <div class="p-3 bg-slate-800 rounded-full text-slate-400">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <template x-if="!fileName">
+                            <div>
+                                <p class="text-sm font-medium text-slate-200">Click to browse or drag and drop file here</p>
+                                <p class="text-xs text-slate-500 mt-1">Supports Excel files (.xlsx, .xls)</p>
+                            </div>
+                        </template>
+                        <template x-if="fileName">
+                            <div>
+                                <p class="text-sm font-medium text-blue-400" x-text="fileName"></p>
+                                <p class="text-xs text-slate-400 mt-1">Ready for submission</p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm rounded-lg transition inline-flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Process Batch</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Recent Batch Table -->
+        <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-700/60 flex justify-between items-center">
+                <h2 class="font-semibold text-white">Recent Upload Batches</h2>
+                <a href="/batch-history/" class="text-xs font-medium text-blue-400 hover:text-blue-300">View All →</a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                    <thead class="bg-slate-900/50 text-xs uppercase text-slate-400 border-b border-slate-700/60">
+                        <tr>
+                            <th class="px-6 py-3 font-semibold">Batch Seq</th>
+                            <th class="px-6 py-3 font-semibold">Source File</th>
+                            <th class="px-6 py-3 font-semibold">Records</th>
+                            <th class="px-6 py-3 font-semibold">Created At</th>
+                            <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/40">
+                        {% for batch in recent_batches %}
+                        <tr class="hover:bg-slate-800/40 transition">
+                            <td class="px-6 py-4 font-mono font-medium text-blue-400">
+                                U{{ "%05d"|format(batch.batch_seq_num) }}
+                            </td>
+                            <td class="px-6 py-4 font-medium text-slate-200">
+                                {{ batch.original_filename }}
+                            </td>
+                            <td class="px-6 py-4 text-slate-400">
+                                {{ batch.record_count }} records
+                            </td>
+                            <td class="px-6 py-4 text-slate-400 text-xs">
+                                {{ batch.created_at.strftime('%Y-%m-%d %H:%M') if batch.created_at else 'N/A' }}
+                            </td>
+                            <td class="px-6 py-4 text-right space-x-3">
+                                <a href="/customers/{{ batch.batch_seq_num }}" class="text-xs font-medium text-slate-400 hover:text-white transition">View Customers</a>
+                                <a href="/download-batch/{{ batch.generated_zip_name }}" class="text-xs font-medium text-blue-400 hover:text-blue-300 transition">Download ZIP</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="px-6 py-8 text-center text-slate-500">
+                                No batches processed yet. Upload an Excel file above to get started.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

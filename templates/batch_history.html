@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="fw-bold mb-3">CKYC Batch Upload History</h3>
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Sequence #</th>
+                    <th>Generated File Name</th>
+                    <th>Record Count</th>
+                    <th>Date Generated</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in batches %}
+                <tr>
+                    <td><strong>U{{ "%05d" | format(b.batch_seq_num) }}</strong></td>
+                    <td>{{ b.file_name }}</td>
+                    <td>{{ b.record_count }}</td>
+                    <td>{{ b.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><span class="badge bg-success">{{ b.status }}</span></td>
+                    <td>
+                        <a href="/download-batch/{{ b.file_name }}" class="btn btn-sm btn-primary">Download Zip</a>
+                        <a href="/customers/{{ b.batch_seq_num }}" class="btn btn-sm btn-outline-dark">View Parsed Data</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted p-3">No batch records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
